@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Jarvis</title>
+    <meta
+      name="description"
+      content="Персональный AI-ассистент Jarvis с Gmail, Google Drive, Calendar, Telegram и WhatsApp"
+    />
+
+    <!-- PWA & iOS Safari Standalone Meta -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#060a14" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Jarvis" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Auth / Server Connection Overlay -->
+      <div id="auth-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+        <div class="auth-card">
+          <div class="reactor-orb reactor-orb--lg" aria-hidden="true"></div>
+          <h1>Jarvis</h1>
+          <p id="auth-hint" class="muted">
+            Укажите адрес вашего API-сервера Jarvis и ключ доступа <code>JARVIS_API_KEY</code>.
+          </p>
+          <form id="auth-form" class="auth-form">
+            <input
+              id="server-url-input"
+              type="url"
+              inputmode="url"
+              placeholder="URL сервера (напр. https://your-jarvis.trycloudflare.com)"
+            />
+            <input
+              id="api-key-input"
+              type="password"
+              autocomplete="current-password"
+              placeholder="JARVIS_API_KEY (если включён)"
+            />
+            <button type="submit" class="btn-primary">Подключиться</button>
+            <button id="preview-mode-btn" type="button" class="btn-ghost">
+              Открыть без сервера (просмотр)
+            </button>
+          </form>
+          <p id="auth-error" class="error-text hidden"></p>
+        </div>
+      </div>
+
+      <!-- Top Header -->
+      <header class="top-bar">
+        <div class="brand">
+          <div id="status-orb" class="reactor-orb" aria-hidden="true"></div>
+          <div class="brand-meta">
+            <span class="brand-title">JARVIS</span>
+            <span id="status-subtitle" class="brand-subtitle">Подключение...</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button
+            id="tts-toggle"
+            class="icon-btn"
+            type="button"
+            title="Озвучивать ответы"
+            aria-label="Озвучивать ответы"
+          >
+            🔇
+          </button>
+          <button
+            id="clear-chat-btn"
+            class="icon-btn"
+            type="button"
+            title="Очистить диалог"
+            aria-label="Очистить диалог"
+          >
+            🧹
+          </button>
+        </div>
+      </header>
+
+      <!-- iOS Install Hint Banner -->
+      <div id="ios-install-banner" class="install-banner hidden">
+        <span>
+          📲 Установите на iPhone: нажмите <strong>Поделиться</strong> →
+          <strong>На экран «Домой»</strong>
+        </span>
+        <button id="dismiss-install-btn" type="button" aria-label="Скрыть">✕</button>
+      </div>
+
+      <!-- Main Tab Views -->
+      <main class="main-content">
+        <!-- TAB 1: CHAT -->
+        <section id="tab-chat" class="tab-panel active" aria-label="Чат с Джарвисом">
+          <div id="messages-list" class="messages-list">
+            <div id="empty-state" class="empty-state">
+              <div class="reactor-orb reactor-orb--xl" aria-hidden="true"></div>
+              <h2>Чем помочь?</h2>
+              <p class="muted">
+                Пишите или надиктуйте голосом. Я работаю с вашей почтой, диском, календарём и памятью.
+              </p>
+              <div class="quick-chips">
+                <button class="chip" type="button" data-prompt="Проверь последние непрочитанные письма в Gmail">
+                  📬 Непрочитанная почта
+                </button>
+                <button class="chip" type="button" data-prompt="Какие у меня встречи в календаре сегодня и завтра?">
+                  📅 Мои встречи
+                </button>
+                <button class="chip" type="button" data-prompt="Покажи последние изменённые файлы на Google Диске">
+                  📁 Файлы на Диске
+                </button>
+                <button class="chip" type="button" data-prompt="Что ты сейчас обо мне помнишь?">
+                  🧠 Моя память
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recording Banner -->
+          <div id="recording-bar" class="recording-bar hidden">
+            <span class="rec-dot"></span>
+            <span id="recording-timer">Запись 0:00</span>
+            <button id="cancel-record-btn" type="button" class="rec-cancel">Отмена</button>
+            <button id="send-record-btn" type="button" class="rec-send">Отправить</button>
+          </div>
+
+          <!-- Composer -->
+          <form id="chat-form" class="composer">
+            <button
+              id="mic-btn"
+              type="button"
+              class="composer-btn mic-btn"
+              title="Голосовое сообщение"
+              aria-label="Записать голосовое сообщение"
+            >
+              🎙️
+            </button>
+            <textarea
+              id="chat-input"
+              rows="1"
+              placeholder="Спросите Джарвиса..."
+              enterkeyhint="send"
+            ></textarea>
+            <button
+              id="send-btn"
+              type="submit"
+              class="composer-btn send-btn"
+              title="Отправить"
+              aria-label="Отправить сообщение"
+            >
+              ➤
+            </button>
+          </form>
+        </section>
+
+        <!-- TAB 2: CONNECTORS -->
+        <section id="tab-connectors" class="tab-panel" aria-label="Коннекторы и каналы">
+          <div class="panel-scroll">
+            <div class="section-header">
+              <h2>Коннекторы</h2>
+              <button id="refresh-connectors-btn" class="btn-ghost" type="button">
+                Обновить
+              </button>
+            </div>
+
+            <div id="google-cta-card" class="highlight-card hidden">
+              <div>
+                <strong>Google Workspace не подключён</strong>
+                <p class="muted">
+                  Авторизуйте аккаунт Google, чтобы Джарвис мог работать с Gmail, Drive и Calendar.
+                </p>
+              </div>
+              <a id="google-connect-link" href="/auth/google" class="btn-primary">Подключить Google</a>
+            </div>
+
+            <div id="connectors-list" class="card-list"></div>
+
+            <div class="section-header" style="margin-top: 20px;">
+              <h2>Каналы и API</h2>
+            </div>
+            <div id="channels-list" class="card-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: MEMORY & SETTINGS -->
+        <section id="tab-memory" class="tab-panel" aria-label="Память и настройки">
+          <div class="panel-scroll">
+            <div class="section-header">
+              <h2>Долговременная память</h2>
+              <button id="refresh-memory-btn" class="btn-ghost" type="button">
+                Обновить
+              </button>
+            </div>
+
+            <form id="memory-form" class="card memory-form">
+              <div class="form-row">
+                <input id="mem-key" type="text" placeholder="Ключ (напр. work_email)" required />
+                <input id="mem-category" type="text" placeholder="Категория (general)" value="general" />
+              </div>
+              <input id="mem-value" type="text" placeholder="Значение факта..." required />
+              <button type="submit" class="btn-primary">Сохранить в память</button>
+            </form>
+
+            <div id="memory-list" class="card-list"></div>
+
+            <div class="section-header" style="margin-top: 24px;">
+              <h2>Настройки iPhone PWA</h2>
+            </div>
+            <div class="card settings-card">
+              <div class="setting-row">
+                <span>Озвучивание ответов (TTS)</span>
+                <button id="settings-tts-btn" type="button" class="btn-ghost">Выкл</button>
+              </div>
+              <div class="setting-row">
+                <span>Сервер API</span>
+                <code id="server-url-label">Текущий хост</code>
+              </div>
+              <div class="setting-row">
+                <span>Сессия</span>
+                <code id="session-id-label">pwa:iphone</code>
+              </div>
+              <div class="setting-row">
+                <span>Отключить Google OAuth</span>
+                <button id="disconnect-google-btn" type="button" class="btn-danger">Отключить</button>
+              </div>
+              <div class="setting-row">
+                <span>Сервер / API-ключ</span>
+                <button id="change-key-btn" type="button" class="btn-ghost">Настроить</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom iOS Tab Bar -->
+      <nav class="tab-bar" aria-label="Навигация">
+        <button class="tab-btn active" type="button" data-tab="chat">
+          <span class="tab-icon">💬</span>
+          <span>Чат</span>
+        </button>
+        <button class="tab-btn" type="button" data-tab="connectors">
+          <span class="tab-icon">🔌</span>
+          <span>Коннекторы</span>
+        </button>
+        <button class="tab-btn" type="button" data-tab="memory">
+          <span class="tab-icon">🧠</span>
+          <span>Память</span>
+        </button>
+      </nav>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
