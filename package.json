@@ -1,0 +1,36 @@
+{
+  "name": "jarvis-app",
+  "version": "0.1.0",
+  "description": "Modular API-first personal AI assistant (Jarvis) with Google Workspace connectors, Telegram, and WhatsApp channels",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "latest",
+    "@ai-sdk/google": "latest",
+    "@ai-sdk/openai": "latest",
+    "@googleapis/calendar": "latest",
+    "@googleapis/drive": "latest",
+    "@googleapis/gmail": "latest",
+    "@hono/node-server": "latest",
+    "ai": "latest",
+    "dotenv": "latest",
+    "google-auth-library": "latest",
+    "grammy": "latest",
+    "hono": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "tsx": "latest",
+    "typescript": "latest"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
